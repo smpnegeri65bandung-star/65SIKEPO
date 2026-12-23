@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SIKEPO GPS</title>
+  <style>
+    :root {
+      --navy: #0B2A5B;
+      --purple: #6D28D9;
+      --blue: #2563EB;
+      --gold: #F2B705;
+      --green: #10B981;
+      --orange: #F97316;
+      --red: #EF4444;
+      --bg: #F4F6FB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: #1E293B; min-height: 100vh; }
+
+    /* LOGIN */
+    #loginScreen {
+      min-height: 100vh;
+      background: linear-gradient(150deg, var(--navy) 0%, var(--purple) 55%, var(--blue) 100%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      background: #fff; width: 100%; max-width: 390px; border-radius: 22px;
+      padding: 28px 22px; box-shadow: 0 20px 45px rgba(0,0,0,0.28); text-align: center;
+    }
+    .app-logo {
+      width: 96px; height: 96px; border-radius: 22px; object-fit: cover;
+      margin: 0 auto 12px; display: block; box-shadow: 0 8px 20px rgba(11,42,91,0.2);
+    }
+    .login-title { font-size: 26px; font-weight: 800; color: var(--navy); letter-spacing: 0.5px; }
+    .login-sub { font-size: 12px; color: #64748B; margin: 4px 0 6px; line-height: 1.4; }
+    .login-school { font-size: 13px; font-weight: 700; color: var(--purple); margin-bottom: 18px; }
+    .field { text-align: left; margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+    .field input {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #CBD5E1;
+      font-size: 15px; outline: none;
+    }
+    .field input:focus { border-color: var(--blue); }
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 12px; color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(90deg, var(--purple), var(--blue));
+    }
+    .dev-note { font-size: 10px; color: #94A3B8; margin-top: 12px; }
+
+    /* APP */
+    #appScreen { display: none; min-height: 100vh; padding-bottom: 82px; }
+    .topbar {
+      background: linear-gradient(135deg, var(--navy), #1E3A8A);
+      color: #fff; padding: 16px 16px 18px; border-radius: 0 0 22px 22px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .topbar img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; border: 2px solid var(--gold); flex-shrink: 0; }
+    .topbar-info { flex: 1; min-width: 0; }
+    .topbar-name { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-sub { font-size: 11px; color: #CBD5E1; }
+    .btn-logout {
+      background: rgba(255,255,255,0.16); color: #fff; border: none;
+      padding: 7px 11px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    .container { padding: 14px; max-width: 520px; margin: 0 auto; }
+    .card {
+      background: #fff; border-radius: 18px; padding: 16px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.06); margin-bottom: 14px;
+    }
+    .clock { font-size: 30px; font-weight: 800; color: var(--navy); text-align: center; letter-spacing: 1px; }
+    .date-str { font-size: 12px; color: #64748B; text-align: center; margin-bottom: 12px; }
+
+    .gps-box {
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px;
+      padding: 10px 12px; font-size: 12px; margin-bottom: 14px; text-align: center;
+    }
+    .gps-ok { background: #ECFDF5; border-color: #6EE7B7; color: #065F46; }
+    .gps-bad { background: #FEF2F2; border-color: #FCA5A5; color: #991B1B; }
+
+    .absen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-absen {
+      border: none; border-radius: 16px; padding: 18px 10px; color: #fff;
+      font-size: 14px; font-weight: 800; cursor: pointer; transition: 0.2s;
+    }
+    .btn-datang { background: linear-gradient(135deg, #059669, #10B981); }
+    .btn-pulang { background: linear-gradient(135deg, #EA580C, #F97316); }
+    .btn-absen:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .status-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #F1F5F9; font-size: 13px; }
+    .status-row:last-child { border-bottom: none; }
+
+    .filter-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .filter-row select {
+      flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid #CBD5E1; font-size: 13px; background: #fff;
+    }
+    .rekap-item {
+      border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px;
+    }
+    .rekap-top { display: flex; justify-content: space-between; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; background: #64748B; }
+    .b-ok { background: var(--green); }
+    .b-late { background: var(--red); }
+    .b-info { background: var(--blue); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff;
+      border-top: 1px solid #E2E8F0; display: flex; box-shadow: 0 -4px 14px rgba(0,0,0,0.06);
+    }
+    .nav-btn {
+      flex: 1; border: none; background: none; font-size: 12px; font-weight: 700;
+      color: #64748B; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .nav-btn.active { color: var(--blue); }
+
+    /* Toast & Loading */
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: #0F172A; color: #fff; padding: 11px 18px; border-radius: 12px;
+      font-size: 13px; font-weight: 600; z-index: 999; display: none; max-width: 90%; text-align: center;
+    }
+    .toast.success { background: #059669; }
+    .toast.error { background: #DC2626; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <img class="app-logo" src="https://drive.google.com/thumbnail?id=18IyOMI9kS2hXYzdlxkTY3eIvRLmcu7fw&sz=w512" alt="Logo SIKEPO">
+      <div class="login-title">SIKEPO</div>
+      <div class="login-sub">Sistem Informasi<br>Kehadiran, Evaluasi, Profil, dan Orang Sekolah</div>
+      <div class="login-school">SMPN 65 Bandung</div>
+
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="NISN (Siswa) / nama tanpa spasi (Guru)">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Masukkan password">
+      </div>
+      <button class="btn-primary" id="btnLogin" onclick="doLogin()">Masuk</button>
+      <div class="dev-note" id="devNote">ID Perangkat: memuat...</div>
+    </div>
+  </div>
+
+  <!-- APP SCREEN -->
+  <div id="appScreen">
+    <div class="topbar">
+      <img src="https://drive.google.com/thumbnail?id=18IyOMI9kS2hXYzdlxkTY3eIvRLmcu7fw&sz=w256" alt="Logo">
+      <div class="topbar-info">
+        <div class="topbar-name" id="topNama">-</div>
+        <div class="topbar-sub" id="topSub">-</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Keluar</button>
+    </div>
+
+    <!-- TAB ABSEN -->
+    <div class="container" id="tabAbsen">
+      <div class="card">
+        <div class="clock" id="clockStr">00:00:00</div>
+        <div class="date-str" id="dateStr">-</div>
+
+        <div class="gps-box" id="gpsStatus">Mencari sinyal GPS...</div>
+
+        <div class="absen-grid">
+          <button class="btn-absen btn-datang" id="btnDatang" onclick="kirimAbsen('DATANG')">☀️<br>ABSEN PAGI</button>
+          <button class="btn-absen btn-pulang" id="btnPulang" onclick="kirimAbsen('PULANG')">🏠<br>ABSEN PULANG</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:8px;">Status Hari Ini</div>
+        <div class="status-row"><span>Jadwal</span><b id="stJadwal">-</b></div>
+        <div class="status-row"><span>Absen Pagi</span><b id="stDatang">-</b></div>
+        <div class="status-row"><span>Absen Pulang</span><b id="stPulang">-</b></div>
+      </div>
+    </div>
+
+    <!-- TAB REKAP -->
+    <div class="container" id="tabRekap" style="display:none;">
+      <div class="card">
+        <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;">Rekap Kehadiran Saya</div>
+        <div class="filter-row">
+          <select id="filBulan" onchange="loadRekap()"></select>
+          <select id="filTahun" onchange="loadRekap()"></select>
+        </div>
+        <div id="rekapList">Memuat data...</div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-btn active" id="navAbsen" onclick="switchTab('absen')"><span>📍</span>Absen GPS</button>
+      <button class="nav-btn" id="navRekap" onclick="switchTab('rekap')"><span>📋</span>Rekap Saya</button>
+    </div>
+  </div>
+
+  <script>
+    // ======= GANTI DENGAN URL WEB APP APPS SCRIPT API (berakhiran /exec) =======
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzjGRsMsrlPWvz2SqNLxMe_VjVhRFOZoxumtN32a1Nt6Bny6QJjKb_I1wp-6_HYC1gy5Q/exec';
+    // ===========================================================================
+
+    let USER = null;
+    let GPS_CFG = { lat: -6.96648796358982, lng: 107.666549582944, radius: 30 };
+    let CURRENT_LOC = null;
+
+    const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+    function getDeviceId() {
+      if (window.AndroidApp && AndroidApp.getDeviceId) return AndroidApp.getDeviceId();
+      let d = localStorage.getItem('sikepo_dev');
+      if (!d) { d = 'WEB-' + Math.random().toString(36).substring(2,10).toUpperCase(); localStorage.setItem('sikepo_dev', d); }
+      return d;
+    }
+
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + (type || '');
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3200);
+    }
+
+    function hitungJarak(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function apiCall(payload) {
+      const qs = new URLSearchParams(payload).toString();
+      const res = await fetch(API_URL + '?' + qs);
+      return await res.json();
+    }
+
+    function initFilters() {
+      const now = new Date();
+      const mb = document.getElementById('filBulan');
+      const mt = document.getElementById('filTahun');
+      mb.innerHTML = BULAN.map((b, i) => `<option value="${i+1}" ${i===now.getMonth()?'selected':''}>${b}</option>`).join('');
+      const y = now.getFullYear();
+      mt.innerHTML = [y-1, y, y+1].map(yr => `<option value="${yr}" ${yr===y?'selected':''}>${yr}</option>`).join('');
+    }
+
+    function updateClock() {
+      const n = new Date();
+      document.getElementById('clockStr').textContent = n.toLocaleTimeString('id-ID', { hour12: false }).replace(/\./g, ':');
+      document.getElementById('dateStr').textContent = n.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    }
+
+    function updateGpsUi() {
+      if (!USER) return;
+      const box = document.getElementById('gpsStatus');
+      const bD = document.getElementById('btnDatang');
+      const bP = document.getElementById('btnPulang');
+
+      let raw = null;
+      if (window.AndroidApp && AndroidApp.getLocationJson) {
+        try { raw = JSON.parse(AndroidApp.getLocationJson()); } catch(e) {}
+      }
+
+      if (!raw) {
+        box.className = 'gps-box';
+        box.textContent = 'Menunggu izin/modul GPS perangkat...';
+        return;
+      }
+      if (raw.status === 'no_permission') {
+        box.className = 'gps-box gps-bad';
+        box.textContent = 'Izin lokasi belum diberikan. Izinkan GPS di pengaturan HP.';
+        CURRENT_LOC = null;
+        return;
+      }
+      if (raw.status === 'gps_off') {
+        box.className = 'gps-box gps-bad';
+        box.textContent = 'GPS HP nonaktif. Silakan aktifkan Lokasi/GPS.';
+        CURRENT_LOC = null;
+        return;
+      }
+      if (raw.status === 'searching') {
+        box.className = 'gps-box';
+        box.textContent = 'Mencari koordinat GPS... pastikan di area terbuka.';
+        CURRENT_LOC = null;
+        return;
+      }
+      if (raw.mock) {
+        box.className = 'gps-box gps-bad';
+        box.textContent = 'Terdeteksi Fake GPS / Mock Location! Absensi diblokir.';
+        CURRENT_LOC = null;
+        bD.disabled = true; bP.disabled = true;
+        return;
+      }
+
+      CURRENT_LOC = { lat: raw.lat, lng: raw.lng };
+      const jarak = Math.round(hitungJarak(raw.lat, raw.lng, GPS_CFG.lat, GPS_CFG.lng));
+      if (jarak <= GPS_CFG.radius) {
+        box.className = 'gps-box gps-ok';
+        box.textContent = `Di dalam radius sekolah • Jarak ${jarak} m (maks ${GPS_CFG.radius} m)`;
+      } else {
+        box.className = 'gps-box gps-bad';
+        box.textContent = `Di luar radius sekolah • Jarak ${jarak} m (maks ${GPS_CFG.radius} m)`;
+      }
+    }
+
+    async function doLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      if (!u || !p) return showToast('Username dan password wajib diisi', 'error');
+
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true; btn.textContent = 'Memeriksa...';
+      try {
+        const res = await apiCall({ action: 'login', username: u, password: p, deviceId: getDeviceId() });
+        if (res.status !== 'success') {
+          showToast(res.message || 'Login gagal', 'error');
+        } else {
+          USER = res.user;
+          if (res.gps) GPS_CFG = res.gps;
+          localStorage.setItem('sikepo_user', JSON.stringify(USER));
+          enterApp();
+        }
+      } catch (e) {
+        showToast('Gagal terhubung ke server API.', 'error');
+      }
+      btn.disabled = false; btn.textContent = 'Masuk';
+    }
+
+    function enterApp() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      document.getElementById('topNama').textContent = USER.nama;
+      document.getElementById('topSub').textContent = USER.role === 'SISWA'
+        ? `Siswa • Kelas ${USER.kelas} • ${USER.nisn}`
+        : `Guru Honorer • ${USER.mataPelajaran || USER.jenisPtk}`;
+      loadStatus();
+      updateGpsUi();
+    }
+
+    function doLogout() {
+      localStorage.removeItem('sikepo_user');
+      USER = null;
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    async function loadStatus() {
+      if (!USER) return;
+      try {
+        const res = await apiCall({
+          action: 'status_hari_ini',
+          role: USER.role,
+          nisn: USER.nisn || '',
+          nuptk: USER.nuptk || '',
+          nama: USER.nama || ''
+        });
+        if (res.status === 'success') {
+          if (res.gps) GPS_CFG = res.gps;
+          const j = res.jadwal;
+          document.getElementById('stJadwal').textContent = j.jenis === 'LIBUR'
+            ? `LIBUR (${j.alasan || res.hari})`
+            : `${j.jamDatang} - ${j.jamPulang}`;
+
+          const r = res.record;
+          const bD = document.getElementById('btnDatang');
+          const bP = document.getElementById('btnPulang');
+          if (r && r.jamDatang) {
+            document.getElementById('stDatang').textContent = `${r.jamDatang} (${r.sumberDatang}) - ${r.statusDatang}`;
+            bD.disabled = true;
+          } else {
+            document.getElementById('stDatang').textContent = 'Belum absen';
+            bD.disabled = (j.jenis === 'LIBUR');
+          }
+          if (r && r.jamPulang) {
+            document.getElementById('stPulang').textContent = `${r.jamPulang} (${r.sumberPulang}) - ${r.statusPulang}`;
+            bP.disabled = true;
+          } else {
+            document.getElementById('stPulang').textContent = 'Belum absen';
+            bP.disabled = !(r && r.jamDatang) || (j.jenis === 'LIBUR');
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function kirimAbsen(jenis) {
+      if (!CURRENT_LOC) return showToast('Lokasi GPS belum siap. Tunggu beberapa detik.', 'error');
+      const jarak = Math.round(hitungJarak(CURRENT_LOC.lat, CURRENT_LOC.lng, GPS_CFG.lat, GPS_CFG.lng));
+      if (jarak > GPS_CFG.radius) {
+        return showToast(`Di luar radius sekolah (${jarak} m > ${GPS_CFG.radius} m).`, 'error');
+      }
+
+      showToast('Mengirim absensi...', '');
+      try {
+        const res = await apiCall({
+          action: 'absen',
+          role: USER.role,
+          jenis: jenis,
+          nis: USER.nis || '',
+          nisn: USER.nisn || '',
+          nip: USER.nip || '',
+          nuptk: USER.nuptk || '',
+          nama: USER.nama || '',
+          kelas: USER.kelas || '',
+          jenisPtk: USER.jenisPtk || '',
+          mataPelajaran: USER.mataPelajaran || '',
+          deviceId: getDeviceId(),
+          lat: CURRENT_LOC.lat,
+          lng: CURRENT_LOC.lng
+        });
+        showToast(res.message || 'Selesai', res.status === 'success' ? 'success' : 'error');
+        if (res.status === 'success') loadStatus();
+      } catch (e) {
+        showToast('Gagal mengirim absensi.', 'error');
+      }
+    }
+
+    async function loadRekap() {
+      const box = document.getElementById('rekapList');
+      box.textContent = 'Memuat rekap...';
+      try {
+        const res = await apiCall({
+          action: 'rekap',
+          role: USER.role,
+          nisn: USER.nisn || '',
+          nuptk: USER.nuptk || '',
+          nama: USER.nama || '',
+          bulan: document.getElementById('filBulan').value,
+          tahun: document.getElementById('filTahun').value
+        });
+        if (!res.data || !res.data.length) {
+          box.innerHTML = '<div style="text-align:center;color:#94A3B8;font-size:12px;padding:12px;">Belum ada data kehadiran di bulan ini.</div>';
+          return;
+        }
+        box.innerHTML = res.data.map(r => {
+          const cls = r.statusDatang === 'TERLAMBAT' ? 'b-late' : (r.statusHari === 'HADIR' ? 'b-ok' : 'b-info');
+          return `
+            <div class="rekap-item">
+              <div class="rekap-top">
+                <span>${r.tanggal}</span>
+                <span class="badge ${cls}">${r.statusDatang || r.statusHari}</span>
+              </div>
+              <div>Datang: <b>${r.jamDatang || '-'}</b> ${r.menitTerlambat ? '(Telat '+r.menitTerlambat+' mnt)' : ''}</div>
+              <div>Pulang: <b>${r.jamPulang || '-'}</b> ${r.menitCepatPulang ? '(Cepat '+r.menitCepatPulang+' mnt)' : ''}</div>
+            </div>`;
+        }).join('');
+      } catch (e) {
+        box.textContent = 'Gagal memuat rekap.';
+      }
+    }
+
+    function switchTab(tab) {
+      const isA = tab === 'absen';
+      document.getElementById('tabAbsen').style.display = isA ? 'block' : 'none';
+      document.getElementById('tabRekap').style.display = isA ? 'none' : 'block';
+      document.getElementById('navAbsen').className = 'nav-btn' + (isA ? ' active' : '');
+      document.getElementById('navRekap').className = 'nav-btn' + (!isA ? ' active' : '');
+      if (!isA) loadRekap();
+    }
+
+    // Init
+    document.getElementById('devNote').textContent = 'ID Perangkat: ' + getDeviceId();
+    initFilters();
+    setInterval(updateClock, 1000);
+    setInterval(updateGpsUi, 2500);
+    updateClock();
+
+    const saved = localStorage.getItem('sikepo_user');
+    if (saved) {
+      try { USER = JSON.parse(saved); enterApp(); } catch(e) {}
+    }
+  </script>
+</body>
+</html>
