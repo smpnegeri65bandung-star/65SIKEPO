@@ -196,7 +196,10 @@
   let curLat = null, curLng = null, curJarak = 999999;
   let lastStatus = null;
 
-  function getDeviceId() {
+    function getDeviceId() {
+    if (window.AndroidApp && AndroidApp.getDeviceId) {
+      return AndroidApp.getDeviceId();
+    }
     let id = localStorage.getItem('sikepo_device_id');
     if (!id) {
       const rand = Math.random().toString(16).slice(2, 14).toUpperCase();
@@ -241,24 +244,57 @@
   }
 
   function startGps() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.watchPosition(pos => {
-      curLat = pos.coords.latitude;
-      curLng = pos.coords.longitude;
-      curJarak = haversine(curLat, curLng, gpsConfig.lat, gpsConfig.lng);
-      const badge = document.getElementById('gpsBadge');
-      if (curJarak <= gpsConfig.radius) {
-        badge.className = 'gps-badge gps-ok';
-        badge.textContent = `Di dalam radius sekolah • Jarak ${curJarak} m (maks ${gpsConfig.radius} m)`;
-      } else {
-        badge.className = 'gps-badge gps-err';
-        badge.textContent = `Di luar radius sekolah • Jarak ${curJarak} m (maks ${gpsConfig.radius} m)`;
+    const badge = document.getElementById('gpsBadge');
+    const cekLokasi = () => {
+      if (window.AndroidApp && AndroidApp.getLocationJson) {
+        try {
+          const raw = JSON.parse(AndroidApp.getLocationJson());
+          if (raw.status === 'no_permission') {
+            badge.className = 'gps-badge gps-err';
+            badge.textContent = 'Izin lokasi belum diberikan. Izinkan GPS di pengaturan HP.';
+            curLat = null; curLng = null; curJarak = 999999;
+          } else if (raw.status === 'gps_off') {
+            badge.className = 'gps-badge gps-err';
+            badge.textContent = 'GPS HP nonaktif. Silakan aktifkan Lokasi/GPS.';
+            curLat = null; curLng = null; curJarak = 999999;
+          } else if (raw.status === 'searching') {
+            badge.className = 'gps-badge gps-err';
+            badge.textContent = 'Mencari koordinat GPS...';
+            curLat = null; curLng = null; curJarak = 999999;
+          } else if (raw.mock) {
+            badge.className = 'gps-badge gps-err';
+            badge.textContent = 'Terdeteksi Fake GPS / Mock Location! Absensi diblokir.';
+            curLat = null; curLng = null; curJarak = 999999;
+          } else if (raw.status === 'ok') {
+            curLat = raw.lat;
+            curLng = raw.lng;
+            curJarak = haversine(curLat, curLng, gpsConfig.lat, gpsConfig.lng);
+            if (curJarak <= gpsConfig.radius) {
+              badge.className = 'gps-badge gps-ok';
+              badge.textContent = `Di dalam radius sekolah • Jarak ${curJarak} m (maks ${gpsConfig.radius} m)`;
+            } else {
+              badge.className = 'gps-badge gps-err';
+              badge.textContent = `Di luar radius sekolah • Jarak ${curJarak} m (maks ${gpsConfig.radius} m)`;
+            }
+          }
+        } catch (e) {
+          badge.className = 'gps-badge gps-err';
+          badge.textContent = 'Gagal membaca sensor GPS perangkat.';
+        }
+        applyButtonState();
+        return;
       }
-      applyButtonState();
-    }, () => {
-      document.getElementById('gpsBadge').textContent = 'GPS tidak aktif / izin ditolak.';
-    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+
+      badge.className = 'gps-badge gps-err';
+      badge.textContent = 'Modul GPS APK tidak ditemukan.';
+    };
+
+    cekLokasi();
+    if (window.gpsTimer) clearInterval(window.gpsTimer);
+    window.gpsTimer = setInterval(cekLokasi, 2500);
   }
+
+
 
   function applyButtonState() {
     if (!lastStatus) return;
