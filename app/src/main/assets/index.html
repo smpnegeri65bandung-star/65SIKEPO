@@ -373,6 +373,7 @@
           const bP = document.getElementById('btnPulang');
           const now = new Date();
           const jamSekarang = now.toTimeString().slice(0, 8); // format HH:mm:ss
+          const sudahJam09 = jamSekarang >= '09:00:00';
           const sudahLewat09 = jamSekarang > '09:00:00';
 
           if (r && r.jamDatang) {
@@ -380,7 +381,8 @@
             bD.disabled = true;
           } else {
             document.getElementById('stDatang').textContent = 'Belum absen';
-            bD.disabled = (j.jenis === 'LIBUR');
+            // Nonaktif otomatis jika LIBUR atau sudah pukul 09:00 WIB ke atas
+            bD.disabled = (j.jenis === 'LIBUR') || sudahJam09;
           }
 
           if (r && r.jamPulang) {
@@ -397,6 +399,11 @@
 
     async function kirimAbsen(jenis) {
       if (!CURRENT_LOC) return showToast('Lokasi GPS belum siap. Tunggu beberapa detik.', 'error');
+      const jamSekarang = new Date().toTimeString().slice(0, 8);
+      if (jenis === 'DATANG' && jamSekarang >= '09:00:00') {
+        document.getElementById('btnDatang').disabled = true;
+        return showToast('Absen pagi sudah ditutup pukul 09:00 WIB.', 'error');
+      }
       const jarak = Math.round(hitungJarak(CURRENT_LOC.lat, CURRENT_LOC.lng, GPS_CFG.lat, GPS_CFG.lng));
       if (jarak > GPS_CFG.radius) {
         return showToast(`Di luar radius sekolah (${jarak} m > ${GPS_CFG.radius} m).`, 'error');
