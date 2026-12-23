@@ -116,7 +116,7 @@
     }
     .nav-btn.active { color: var(--blue); }
 
-    /* Toast & Loading */
+    /* Toast */
     .toast {
       position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
       background: #0F172A; color: #fff; padding: 11px 18px; border-radius: 12px;
@@ -204,7 +204,7 @@
 
   <script>
     // ======= GANTI DENGAN URL WEB APP APPS SCRIPT API (berakhiran /exec) =======
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzjGRsMsrlPWvz2SqNLxMe_VjVhRFOZoxumtN32a1Nt6Bny6QJjKb_I1wp-6_HYC1gy5Q/exec';
+    const API_URL = 'GANTI_DENGAN_URL_WEB_APP_API_ANDA';
     // ===========================================================================
 
     let USER = null;
@@ -371,6 +371,10 @@
           const r = res.record;
           const bD = document.getElementById('btnDatang');
           const bP = document.getElementById('btnPulang');
+          const now = new Date();
+          const jamSekarang = now.toTimeString().slice(0, 8); // format HH:mm:ss
+          const sudahLewat09 = jamSekarang > '09:00:00';
+
           if (r && r.jamDatang) {
             document.getElementById('stDatang').textContent = `${r.jamDatang} (${r.sumberDatang}) - ${r.statusDatang}`;
             bD.disabled = true;
@@ -378,12 +382,14 @@
             document.getElementById('stDatang').textContent = 'Belum absen';
             bD.disabled = (j.jenis === 'LIBUR');
           }
+
           if (r && r.jamPulang) {
             document.getElementById('stPulang').textContent = `${r.jamPulang} (${r.sumberPulang}) - ${r.statusPulang}`;
             bP.disabled = true;
           } else {
             document.getElementById('stPulang').textContent = 'Belum absen';
-            bP.disabled = !(r && r.jamDatang) || (j.jenis === 'LIBUR');
+            // Aktif otomatis jika sudah absen datang ATAU sudah di atas pukul 09:00 WIB
+            bP.disabled = (j.jenis === 'LIBUR') || (!(r && r.jamDatang) && !sudahLewat09);
           }
         }
       } catch (e) {}
