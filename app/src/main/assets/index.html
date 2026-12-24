@@ -71,19 +71,39 @@
     .gps-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .gps-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
 
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* Tombol Absen Pagi & Pulang (Tengah) */
+    .btn-center-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .pulang-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 6px 0 14px;
+    }
     .btn-absen {
-      border: none; border-radius: 16px; padding: 16px 8px; color: #fff;
-      font-size: 14px; font-weight: 800; cursor: pointer; transition: opacity .2s;
+      width: 100%;
+      max-width: 240px;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 16px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: opacity .2s;
+      box-shadow: 0 6px 16px rgba(15,32,75,0.12);
     }
     .btn-pagi { background: #059669; }
     .btn-pulang { background: #ea580c; }
-    .btn-absen:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-absen:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
     .card h3 { margin: 0 0 12px; font-size: 16px; color: #0f204b; }
     .status-row {
-      display: flex; justify-content: space-between; padding: 10px 0;
-      border-bottom: 1px solid #f1f5f9; font-size: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
     }
     .status-row:last-child { border-bottom: none; }
     .status-row span:first-child { color: #64748b; }
@@ -113,11 +133,43 @@
       color: #64748b; cursor: pointer;
     }
     .nav-btn.active { color: #1d4ed8; }
+
+    /* Modal Konfirmasi Absen Pulang */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; z-index: 9998;
+    }
+    .modal-box {
+      width: 100%; max-width: 340px; background: #fff; border-radius: 20px;
+      padding: 22px 20px; text-align: center; box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+    .modal-box h4 { margin: 0 0 8px; font-size: 18px; color: #0f204b; }
+    .modal-box p { margin: 0 0 18px; font-size: 14px; color: #475569; line-height: 1.5; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-modal {
+      border: none; border-radius: 12px; padding: 12px; font-size: 14px;
+      font-weight: 700; cursor: pointer;
+    }
+    .btn-batal { background: #e2e8f0; color: #334155; }
+    .btn-ya { background: #ea580c; color: #fff; }
   </style>
 </head>
 <body>
 
 <div id="toast" class="hidden"></div>
+
+<!-- MODAL KONFIRMASI ABSEN PULANG -->
+<div id="confirmModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <h4>Konfirmasi Absen Pulang</h4>
+    <p>Apakah Anda yakin ingin melakukan <b>ABSEN PULANG</b> sekarang?</p>
+    <div class="modal-actions">
+      <button class="btn-modal btn-batal" onclick="tutupKonfirmasiPulang()">Batal</button>
+      <button class="btn-modal btn-ya" onclick="lanjutAbsenPulang()">Ya, Pulang</button>
+    </div>
+  </div>
+</div>
 
 <!-- LOGIN VIEW -->
 <div id="loginView">
@@ -144,7 +196,7 @@
       <div class="name" id="hdrNama">-</div>
       <div class="sub" id="hdrSub">-</div>
     </div>
-    <button class="btn-logout" onclick="doLogout()">Keluar</button>
+    <button class="btn-logout" onclick="doLogout(false)">Keluar</button>
   </div>
 
   <div class="container">
@@ -154,9 +206,8 @@
         <div class="clock" id="clockText">00:00:00</div>
         <div class="date-text" id="dateText">-</div>
         <div class="gps-badge gps-err" id="gpsBadge">Mencari lokasi GPS...</div>
-        <div class="btn-row">
+        <div class="btn-center-wrap">
           <button class="btn-absen btn-pagi" id="btnDatang" onclick="kirimAbsen('DATANG')" disabled>ABSEN PAGI</button>
-          <button class="btn-absen btn-pulang" id="btnPulang" onclick="kirimAbsen('PULANG')" disabled>ABSEN PULANG</button>
         </div>
       </div>
 
@@ -165,6 +216,10 @@
         <div class="status-row"><span>Jadwal</span><span id="stJadwal">-</span></div>
         <div class="status-row"><span>Absen Pagi</span><span id="stDatang">Belum absen</span></div>
         <div class="status-row"><span>Absen Pulang</span><span id="stPulang">Belum absen</span></div>
+      </div>
+
+      <div class="pulang-wrap">
+        <button class="btn-absen btn-pulang" id="btnPulang" onclick="bukaKonfirmasiPulang()" disabled>ABSEN PULANG</button>
       </div>
     </div>
 
@@ -189,14 +244,14 @@
 
 <script>
   // >>> GANTI URL INI DENGAN URL WEB APP APPS SCRIPT ANDA (/exec) <<<
-  const API_URL = 'https://script.google.com/macros/s/AKfycbzjGRsMsrlPWvz2SqNLxMe_VjVhRFOZoxumtN32a1Nt6Bny6QJjKb_I1wp-6_HYC1gy5Q/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxAd3iwk01cowSwvL94hXS57IYa7q2QA1tlofTOy7CgL-94lEUx3xRJ0Ou1hAcnZGhb/exec';
 
   let currentUser = null;
   let gpsConfig = { lat: -6.96648796358982, lng: 107.666549582944, radius: 30 };
   let curLat = null, curLng = null, curJarak = 999999;
   let lastStatus = null;
 
-    function getDeviceId() {
+  function getDeviceId() {
     if (window.AndroidApp && AndroidApp.getDeviceId) {
       return AndroidApp.getDeviceId();
     }
@@ -294,25 +349,45 @@
     window.gpsTimer = setInterval(cekLokasi, 2500);
   }
 
-
-
   function applyButtonState() {
     if (!lastStatus) return;
     const bD = document.getElementById('btnDatang');
     const bP = document.getElementById('btnPulang');
+    const stD = document.getElementById('stDatang');
     const r = lastStatus.record;
     const j = lastStatus.jadwal;
     const jamSekarang = new Date().toTimeString().slice(0, 8);
     const sudah09 = jamSekarang >= '09:00:00';
-    const lewat09 = jamSekarang > '09:00:00';
+    const sudah10 = jamSekarang >= '10:00:00';
     const libur = (j && j.jenis === 'LIBUR');
     const luarRadius = (curJarak > gpsConfig.radius);
 
-    // Absen Pagi: mati otomatis mulai pukul 09:00:00 WIB atau sudah absen pagi
+    // Absen Pagi: mati otomatis mulai pukul 09:00:00 WIB atau jika sudah absen pagi
     bD.disabled = libur || luarRadius || sudah09 || !!(r && r.jamDatang);
 
-    // Absen Pulang: aktif otomatis di atas 09:00:00 WIB atau sudah absen pagi
-    bP.disabled = libur || luarRadius || !!(r && r.jamPulang) || (!(r && r.jamDatang) && !lewat09);
+    if (!(r && r.jamDatang)) {
+      stD.textContent = sudah09 ? 'Tidak aktif (> 09:00)' : 'Belum absen';
+      bD.textContent = sudah09 ? 'ABSEN PAGI (NONAKTIF)' : 'ABSEN PAGI';
+    } else {
+      bD.textContent = 'ABSEN PAGI';
+    }
+
+    // Absen Pulang: wajib mati sebelum pukul 10:00:00 WIB (meskipun sudah absen pagi)
+    bP.disabled = libur || luarRadius || !sudah10 || !!(r && r.jamPulang);
+  }
+
+  function bukaKonfirmasiPulang() {
+    if (document.getElementById('btnPulang').disabled) return;
+    document.getElementById('confirmModal').classList.remove('hidden');
+  }
+
+  function tutupKonfirmasiPulang() {
+    document.getElementById('confirmModal').classList.add('hidden');
+  }
+
+  function lanjutAbsenPulang() {
+    tutupKonfirmasiPulang();
+    kirimAbsen('PULANG');
   }
 
   async function doLogin() {
@@ -334,7 +409,6 @@
       } else {
         currentUser = res.user;
         if (res.gps) gpsConfig = res.gps;
-        localStorage.setItem('sikepo_user', JSON.stringify(currentUser));
         openApp();
       }
     } catch (e) {
@@ -344,12 +418,24 @@
     }
   }
 
-  function doLogout() {
+  function doLogout(isAuto = false) {
     localStorage.removeItem('sikepo_user');
     currentUser = null;
     lastStatus = null;
+    curLat = null;
+    curLng = null;
+    curJarak = 999999;
+    if (window.gpsTimer) {
+      clearInterval(window.gpsTimer);
+      window.gpsTimer = null;
+    }
+    tutupKonfirmasiPulang();
+    document.getElementById('inPass').value = '';
     document.getElementById('appView').classList.add('hidden');
     document.getElementById('loginView').classList.remove('hidden');
+    if (isAuto) {
+      showToast('Sesi berakhir otomatis karena HP standby/ditutup.', false);
+    }
   }
 
   function openApp() {
@@ -360,8 +446,8 @@
       currentUser.role === 'GURU'
         ? `${currentUser.status || 'Guru'} • ${currentUser.mataPelajaran || currentUser.jenisPtk || ''}`
         : `Siswa • Kelas ${currentUser.kelas || '-'}`;
+    switchTab('absen');
     initFilterRekap();
-    loadStatus();
     startGps();
   }
 
@@ -474,13 +560,22 @@
     if (isAbsen) loadStatus(); else loadRekap();
   }
 
-  // Init
+  // Otomatis logout saat HP standby (layar mati), pindah aplikasi, atau APK ditutup
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && currentUser) {
+      doLogout(true);
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (currentUser) {
+      doLogout(true);
+    }
+  });
+
+  // Init (pastikan tidak ada sesi lama tersisa saat APK baru dibuka)
+  localStorage.removeItem('sikepo_user');
   document.getElementById('devIdLabel').textContent = 'ID Perangkat: ' + getDeviceId();
   startClock();
-  const saved = localStorage.getItem('sikepo_user');
-  if (saved) {
-    try { currentUser = JSON.parse(saved); openApp(); } catch (e) {}
-  }
 </script>
 </body>
 </html>
